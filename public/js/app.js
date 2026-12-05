@@ -541,7 +541,15 @@ function iconButton(label, path, onclick) {
 const ICON_MENU = 'M4 7h16M4 12h16M4 17h16';
 const ICON_BACK = 'M15 5l-7 7 7 7';
 
-function positionRow({ position, summary }) {
+// Wat deze positie in de gekozen periode van de grafiek opleverde; bij Altijd staat dat al in de winst.
+function rowPeriod(item, period) {
+  const change = period && periodChange(chartPositions([item]), period);
+  if (!change) return null;
+  return h('span', { class: `row-gain row-period ${direction(change.amount)}` },
+    `${state.range}: ${signedEur(change.amount)} ${signedPct(change.ratio)}`.trim());
+}
+
+function positionRow({ position, summary }, period = null) {
   const details = [position.account, position.symbol ?? 'Zonder koers'].filter(Boolean).join(', ');
   return h('li', {},
     h('a', { class: 'row', href: `#/positie/${position.id}` },
@@ -551,7 +559,8 @@ function positionRow({ position, summary }) {
       h('span', { class: 'row-numbers' },
         h('span', { class: 'row-value' }, eur(summary.value)),
         h('span', { class: 'row-cost' }, `${eur(summary.cost)} ingelegd`),
-        h('span', { class: `row-gain ${direction(summary.gain)}` }, `${signedEur(summary.gain)} ${signedPct(summary.gainPct)}`.trim()))));
+        h('span', { class: `row-gain ${direction(summary.gain)}` }, `${signedEur(summary.gain)} ${signedPct(summary.gainPct)}`.trim()),
+        rowPeriod({ position, summary }, period))));
 }
 
 function closedRow({ position, summary }) {
@@ -648,13 +657,16 @@ function renderHome() {
       positions().length === 0 ? h('button', { type: 'button', class: 'link-button', onclick: openMenu }, 'Gegevens inladen') : null));
   } else {
     body.append(...[statusLine(), backupNudge()].filter(Boolean));
+    // Dezelfde periode als de grafiek, zodat de regels aansluiten op de legenda.
+    const period = state.range === 'Altijd' ? null : chartPeriod(state.range, todayIso(), chartPositions(shown));
+    const row = (item) => positionRow(item, period);
     if (state.tab === 'alles') {
       for (const [key, label] of Object.entries(PORTFOLIOS)) {
         const items = open.filter((item) => item.position.portfolio === key);
-        if (items.length) body.append(section(label, items.map(positionRow), totals(items.map((item) => item.summary))));
+        if (items.length) body.append(section(label, items.map(row), totals(items.map((item) => item.summary))));
       }
     } else if (open.length) {
-      body.append(section('Posities', open.map(positionRow)));
+      body.append(section('Posities', open.map(row)));
     }
     if (closed.length) body.append(section('Verkocht', closed.map(closedRow)));
     if (chart.table) body.append(chart.table);

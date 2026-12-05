@@ -1,6 +1,6 @@
 // Laat de app ook zonder verbinding openen. Koersen gaan nooit via deze cache:
 // die bewaart de app zelf, met het tijdstip erbij.
-const CACHE = 'mijnportfolio-v8';
+const CACHE = 'mijnportfolio-v9';
 const SHELL = [
   '/',
   '/style.css',
